@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Chronological · ISFDB browser{% endblock %}
+{% block content %}
+<h1>Chronological</h1>
+<p class="meta">Original titles (not translations or other variants) by year of first publication. Pick a decade.</p>
+<ul class="letter-grid decade-grid">
+  {% for d in modern %}
+  <li>
+    <a href="/chronology/{{ d.decade }}s" title="{{ '{:,}'.format(d.count) }} titles">
+      <span class="letter">{{ d.decade }}s</span>
+      <span class="letter-count">{{ "{:,}".format(d.count) }}</span>
+      <span class="letter-bar"><span style="width: {{ '%.2f' % d.pct_of_max }}%"></span></span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+
+{% if centuries %}
+<h2>Before 1900</h2>
+<dl class="centuries">
+  {% for century, items in centuries %}
+  <dt>{{ century }}s</dt>
+  <dd>
+    {% for d in items | reverse %}<a href="/chronology/{{ d.decade }}s">{{ d.decade }}s</a> <span class="meta">{{ "{:,}".format(d.count) }}</span>{% if not loop.last %} · {% endif %}{% endfor %}
+  </dd>
+  {% endfor %}
+</dl>
+{% endif %}
+{% endblock %}

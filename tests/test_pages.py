@@ -64,3 +64,43 @@ def test_authors_letter(client):
 
 def test_sidebar_marks_current_page(client):
     assert 'href="/authors" aria-current="page"' in client.get("/authors/L").text
+
+
+def test_chronology(client):
+    r = client.get("/chronology")
+    assert r.status_code == 200 and 'href="/chronology/1960s"' in r.text
+    r = client.get("/chronology/1960s")
+    assert r.status_code == 200 and 'href="/chronology/1969"' in r.text
+    r = client.get("/chronology/1969")
+    assert r.status_code == 200 and '<span class="current">Novels' in r.text  # novels are the default tab
+    assert client.get("/chronology/1969?type=SHORTFICTION&page=2").status_code == 200
+    for bad in ("/chronology/abc", "/chronology/1969?type=BOGUS", "/chronology/1969?page=9999", "/chronology/0"):
+        assert client.get(bad).status_code == 404, bad
+
+
+def test_year_months_in_order_across_pages(client):
+    """Undated titles come last, and "(continued)" only when a month spans two pages.
+
+    Checks the last pages of 2020's novels, where December meets "Month not known".
+    """
+    import re
+
+    from isfdb_ui.queries import chrono
+    from isfdb_ui.web import YEAR_PAGE_SIZE
+
+    order = ["January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December", "Month not known"]
+    pages = -(-chrono.count_titles(2020, "NOVEL") // YEAR_PAGE_SIZE)
+    seen = []  # (page, month label, continued)
+    for page in range(max(1, pages - 3), pages + 1):
+        html = client.get(f"/chronology/2020?type=NOVEL&page={page}").text
+        for label, cont in re.findall(r"<h2>([A-Z][a-z]+(?: not known)?)( <span class=\"meta\">\(continued\))?", html):
+            seen.append((page, label, bool(cont)))
+    assert seen[-1][1] == "Month not known"
+    positions = [order.index(label) for _, label, _ in seen]
+    assert positions == sorted(positions), "months out of order"
+    for i, (page, label, cont) in enumerate(seen):
+        if i == 0:
+            continue
+        carried = seen[i - 1][1] == label and seen[i - 1][0] == page - 1
+        assert cont == carried, (page, label)

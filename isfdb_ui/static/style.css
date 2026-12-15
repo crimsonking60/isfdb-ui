@@ -59,11 +59,16 @@ body {
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
 
-.layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); max-width: 76rem; margin: 0 auto; }
-main { max-width: 60rem; width: 100%; padding: 1.5rem 1.25rem 3rem; }
+/* The menu is a full-height column at the window's left edge; page and footer share the column to its right. */
+.layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: calc(100vh - 3.6rem); }
+.content { display: flex; flex-direction: column; min-width: 0; }
+main { max-width: 60rem; width: 100%; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; flex: 1; }
 
 /* Left menu */
-nav.sidebar { padding: 1.5rem 0.75rem 1.5rem 1.25rem; font-family: var(--sans); }
+nav.sidebar {
+  padding: 1.5rem 0.75rem; font-family: var(--sans);
+  background: var(--surface); border-right: 1px solid var(--line);
+}
 nav.sidebar ul { list-style: none; margin: 0; padding: 0; position: sticky; top: 1rem; }
 nav.sidebar a {
   display: block; padding: 0.4rem 0.7rem; border-radius: 6px;
@@ -103,7 +108,7 @@ form.search button {
 }
 
 footer.site {
-  max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.25rem 2rem;
+  max-width: 60rem; width: 100%; margin: 0 auto; padding: 1.5rem 1.5rem 2rem;
   color: var(--muted); font: 0.85rem var(--sans); border-top: 1px solid var(--line);
 }
 
@@ -212,6 +217,16 @@ nav.letters a { text-decoration: none; background: var(--surface); border: 1px s
 nav.letters a:hover { border-color: var(--accent); }
 nav.letters .current { background: var(--accent); color: var(--surface); }
 nav.letters .off { color: var(--muted); opacity: 0.5; }
+/* Chronology */
+ul.decade-grid { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+dl.centuries { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; font-family: var(--sans); font-size: 0.92rem; }
+dl.centuries dt { font-weight: 600; }
+dl.centuries dd { margin: 0; }
+nav.period-nav { display: flex; justify-content: space-between; font: 0.9rem var(--sans); margin: -0.25rem 0 0.75rem; }
+table.barlist.years th { width: 4rem; }
+ol.titles.by-day > li { grid-template-columns: 1.6rem 1fr; }
+ol.titles.by-day .year { text-align: right; }
+
 ul.author-list { list-style: none; padding: 0; margin: 0; columns: 18rem; column-gap: 2rem; }
 ul.author-list li { break-inside: avoid; padding: 0.2rem 0; }
 
@@ -256,7 +271,8 @@ table.barlist.plain { width: auto; margin-top: 0.5rem; }
 
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; }
-  nav.sidebar { padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--line); }
+  .layout { min-height: 0; }
+  nav.sidebar { padding: 0.5rem 1.25rem; border-right: 0; border-bottom: 1px solid var(--line); }
   nav.sidebar ul { display: flex; flex-wrap: wrap; gap: 0.25rem; position: static; align-items: center; }
   .theme-switch { width: auto; margin: 0; }
 }

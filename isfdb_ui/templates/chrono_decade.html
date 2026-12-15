@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ decade }}s · Chronological · ISFDB browser{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/chronology">Chronological</a> ›</p>
+<h1>The {{ decade }}s <span class="count">{{ "{:,}".format(total) }}</span></h1>
+<nav class="period-nav">
+  {% if prev_decade is not none %}<a href="/chronology/{{ prev_decade }}s">← {{ prev_decade }}s</a>{% else %}<span></span>{% endif %}
+  {% if next_decade is not none %}<a href="/chronology/{{ next_decade }}s">{{ next_decade }}s →</a>{% endif %}
+</nav>
+<table class="barlist years">
+  <thead class="visually-hidden"><tr><th>Year</th><th>Share</th><th>Titles</th></tr></thead>
+  <tbody>
+    {% for y in years %}
+    <tr title="{{ y.year }}: {{ '{:,}'.format(y.count) }} titles">
+      <th scope="row">{% if y.count %}<a href="/chronology/{{ y.year }}">{{ y.year }}</a>{% else %}<span class="meta">{{ y.year }}</span>{% endif %}</th>
+      <td class="bar-cell"><span class="bar" style="width: {{ '%.2f' % y.pct_of_max }}%"></span></td>
+      <td class="num">{{ "{:,}".format(y.count) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -99,3 +99,16 @@ def test_browse_letters(db):
     page = browse.authors_by_letter("L", 100, 0)
     assert len(page) == 100 and all(a["sort_name"][0].upper() == "L" for a in page)
     assert browse.normalize_letter("q") == "Q" and browse.normalize_letter("ab") is None
+
+
+def test_chronology_counts(db):
+    from isfdb_ui.queries import chrono
+
+    years = chrono.year_counts()
+    assert years[1969] > 1000
+    assert sum(y["count"] for y in chrono.years_in_decade(1960)) == next(
+        d["count"] for d in chrono.decades() if d["decade"] == 1960
+    )
+    novels = chrono.titles_in_year(1969, "NOVEL", 500, 0)
+    assert LEFT_HAND in [t["id"] for t in novels]
+    assert chrono.count_titles(1969, "NOVEL") == next(c["count"] for c in chrono.type_counts(1969) if c["type"] == "NOVEL")

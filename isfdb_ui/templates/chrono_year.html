@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_links, pager as render_pager %}
+{% block title %}{{ year }} · Chronological · ISFDB browser{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/chronology">Chronological</a> › <a href="/chronology/{{ decade }}s">{{ decade }}s</a> ›</p>
+<h1>{{ year }}</h1>
+<nav class="period-nav">
+  {% if prev_year is not none %}<a href="/chronology/{{ prev_year }}?type={{ selected_type }}">← {{ prev_year }}</a>{% else %}<span></span>{% endif %}
+  {% if next_year is not none %}<a href="/chronology/{{ next_year }}?type={{ selected_type }}">{{ next_year }} →</a>{% endif %}
+</nav>
+<p class="meta">Original titles first published in {{ year }}, by month.</p>
+
+<nav class="tabs" aria-label="Title types">
+  {% for c in counts %}
+    {% if c.type == selected_type %}<span class="current">{{ c.label }} <span class="count">{{ "{:,}".format(c.count) }}</span></span>
+    {% else %}<a href="/chronology/{{ year }}?type={{ c.type }}">{{ c.label }} <span class="count">{{ "{:,}".format(c.count) }}</span></a>{% endif %}
+  {% endfor %}
+</nav>
+
+<section class="bibliography">
+  {% if groups %}
+  {% for group in groups %}
+  <h2>{{ group.label }}{% if group.continued %} <span class="meta">(continued)</span>{% endif %}</h2>
+  <ol class="titles by-day">
+    {% for e in group.entries %}
+    <li>
+      <span class="year" aria-label="Day">{{ e.day or '' }}</span>
+      <div>
+        <a class="title" href="/title/{{ e.id }}">{{ e.title }}</a>
+        {% if e.storylen %}<span class="tag">{{ e.storylen }}</span>{% endif %}
+        <span class="meta">
+          {%- if e.authors %} by {{ author_links(e.authors) }}{% endif -%}
+          {%- if e.series %} · <a href="/series/{{ e.series.id }}">{{ e.series.name }}</a>{% if e.series.position %} #{{ e.series.position }}{% endif %}{% endif -%}
+          {%- if e.language and e.language != 'English' %} · {{ e.language }}{% endif -%}
+        </span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endfor %}
+  {% else %}
+  <p class="empty">No {{ type_label | lower }} in {{ year }}.</p>
+  {% endif %}
+</section>
+{{ render_pager(pager) }}
+{% endblock %}

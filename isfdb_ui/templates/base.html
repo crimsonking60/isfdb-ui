@@ -35,13 +35,14 @@
         </button></li>
         <li><a href="/"{% if path == '/' %} aria-current="page"{% endif %}>Home</a></li>
         <li><a href="/authors"{% if path.startswith('/authors') %} aria-current="page"{% endif %}>Authors</a></li>
+        <li><a href="/chronology"{% if path.startswith('/chronology') %} aria-current="page"{% endif %}>Chronological</a></li>
         <li><a href="/stats"{% if path == '/stats' %} aria-current="page"{% endif %}>Database statistics</a></li>
       </ul>
     </nav>
+    <div class="content">
     <main>
       {% block content %}{% endblock %}
     </main>
-  </div>
   <footer class="site">
     Read-only view of a local copy of the <a href="https://www.isfdb.org/">Internet Speculative Fiction Database</a>.
     {% if db_status %}
@@ -52,5 +53,7 @@
     </span>
     {% endif %}
   </footer>
+    </div>
+  </div>
 </body>
 </html>

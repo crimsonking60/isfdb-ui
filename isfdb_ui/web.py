@@ -1,6 +1,7 @@
 """HTML pages."""
 
 import math
+import re
 import time
 from pathlib import Path
 from urllib.parse import urlencode
@@ -9,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .queries import authors, browse, search, series, stats, status, titles
+from .queries import authors, browse, chrono, search, series, stats, status, titles
 from .queries.common import TITLE_TYPES
 
 
@@ -112,6 +113,114 @@ def authors_letter(request: Request, letter: str, page: int = Query(1, ge=1)):
         "authors_letter.html",
         {"letter": normalized, "letters": letters, "authors": rows, "pager": pager, "total": total},
     )
+
+
+YEAR_PAGE_SIZE = 100
+
+
+@router.get("/chronology", response_class=HTMLResponse)
+def chronology_index(request: Request):
+    all_decades = chrono.decades()
+    modern = [d for d in all_decades if d["decade"] >= 1900]
+    top = max((d["count"] for d in modern), default=0) or 1
+    centuries: dict[int, list] = {}
+    for d in all_decades:
+        if d["decade"] < 1900:
+            centuries.setdefault(d["decade"] // 100 * 100, []).append(d)
+    return templates.TemplateResponse(
+        request,
+        "chrono_index.html",
+        {
+            "modern": [{**d, "pct_of_max": 100 * d["count"] / top} for d in modern],
+            "centuries": sorted(centuries.items(), reverse=True),
+        },
+    )
+
+
+@router.get("/chronology/{slug}", response_class=HTMLResponse)
+def chronology_period(request: Request, slug: str, type: str | None = None, page: int = Query(1, ge=1)):
+    if m := re.fullmatch(r"(\d{1,3}0)s", slug):
+        return _decade_page(request, int(m.group(1)))
+    if re.fullmatch(r"\d{1,4}", slug) and 1 <= int(slug) <= 2999:
+        return _year_page(request, int(slug), type, page)
+    raise HTTPException(404, "No such period")
+
+
+def _decade_page(request: Request, decade: int):
+    years = chrono.years_in_decade(decade)
+    if not any(y["count"] for y in years):
+        raise HTTPException(404, "No titles in that decade")
+    top = max(y["count"] for y in years) or 1
+    known = {d["decade"] for d in chrono.decades()}
+    prev_decade = max((d for d in known if d < decade), default=None)
+    next_decade = min((d for d in known if d > decade), default=None)
+    return templates.TemplateResponse(
+        request,
+        "chrono_decade.html",
+        {
+            "decade": decade,
+            "years": [{**y, "pct_of_max": 100 * y["count"] / top} for y in years],
+            "total": sum(y["count"] for y in years),
+            "prev_decade": prev_decade,
+            "next_decade": next_decade,
+        },
+    )
+
+
+def _year_page(request: Request, year: int, ttype: str | None, page: int):
+    counts = chrono.type_counts(year)
+    if not counts:
+        raise HTTPException(404, "No titles in that year")
+    if ttype is None:
+        ttype = next((c["type"] for c in counts if c["type"] == "NOVEL"), counts[0]["type"])
+    if ttype not in TITLE_TYPES:
+        raise HTTPException(404, "Unknown title type")
+    total = next((c["count"] for c in counts if c["type"] == ttype), 0)
+    pager = _pager(request, page, total, YEAR_PAGE_SIZE)
+    if total and page > pager["pages"]:
+        raise HTTPException(404, "No such page")
+    # Fetch one title before the page too, to tell whether the first month carries over.
+    offset = (page - 1) * YEAR_PAGE_SIZE
+    if offset:
+        rows = chrono.titles_in_year(year, ttype, YEAR_PAGE_SIZE + 1, offset - 1)
+        previous_month, entries = rows[0]["month"], rows[1:]
+    else:
+        previous_month, entries = None, chrono.titles_in_year(year, ttype, YEAR_PAGE_SIZE, 0)
+    # Group by month in query order (Jinja's groupby would sort "00" before "01").
+    groups: list[dict] = []
+    for e in entries:
+        if not groups or groups[-1]["month"] != e["month"]:
+            groups.append({
+                "month": e["month"],
+                "label": MONTH_NAMES.get(e["month"], e["month"]),
+                "continued": not groups and e["month"] == previous_month,
+                "entries": [],
+            })
+        groups[-1]["entries"].append(e)
+    known = [y for y, n in chrono.year_counts().items() if n]
+    return templates.TemplateResponse(
+        request,
+        "chrono_year.html",
+        {
+            "year": year,
+            "decade": year // 10 * 10,
+            "counts": counts,
+            "selected_type": ttype,
+            "type_label": TITLE_TYPES[ttype][1],
+            "total": total,
+            "groups": groups,
+            "pager": pager,
+            "prev_year": max((y for y in known if y < year), default=None),
+            "next_year": min((y for y in known if y > year), default=None),
+        },
+    )
+
+
+MONTH_NAMES = {
+    "00": "Month not known", "01": "January", "02": "February", "03": "March", "04": "April",
+    "05": "May", "06": "June", "07": "July", "08": "August", "09": "September",
+    "10": "October", "11": "November", "12": "December",
+}
 
 
 @router.get("/stats", response_class=HTMLResponse)
