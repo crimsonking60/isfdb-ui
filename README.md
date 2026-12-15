@@ -83,6 +83,23 @@ A database on the host instead is reachable with
 The image has a health check against `/health`, which fails when the database can't be reached.
 `.env` is not copied into the image.
 
+## Releases
+
+Every push to `main` that changes more than documentation (`*.md`, `plans/`) makes a release, via
+`.github/workflows/release.yml`. It runs the tests, then pushes the image to the GitHub Container Registry and
+creates a GitHub release `vMAJOR.MINOR.N`, where `N` is the workflow's run number and `MAJOR.MINOR`
+comes from `pyproject.toml`. The image is tagged with the version, `latest` and `sha-<commit>`:
+
+```sh
+docker pull ghcr.io/crimsonking60/isfdb-ui:latest
+```
+
+The repository is private, so the image is too: log in first with
+`docker login ghcr.io -u crimsonking60` and a personal access token with `read:packages`.
+
+Pull requests run the tests and a test build of the image (`.github/workflows/test.yml`). CI has no
+ISFDB database, so the tests that need one are skipped there; run the full suite locally.
+
 ## API
 
 A read-only JSON API lives under `/api/v1`, with interactive Swagger docs at
