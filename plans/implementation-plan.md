@@ -1,8 +1,9 @@
 # Plan: read-only ISFDB browser (authors, series, titles)
 
 ## Stack
-- Node 22 + TypeScript, Fastify server, server-rendered HTML (Eta templates), minimal CSS, no SPA build step.
-- `mysql2/promise` pool against MariaDB 11.8 on 127.0.0.1:3307, database `isfdb`.
+- Python 3.14 in a venv, FastAPI + uvicorn, server-rendered HTML with Jinja2 templates, minimal CSS, no SPA build step.
+- SQLAlchemy Core (raw SQL via `text()`, connection pool, no ORM) with the PyMySQL driver against MariaDB 11.8 on 127.0.0.1:3307, database `isfdb`.
+- Dependencies in `pyproject.toml`; pytest for tests; `nh3` to sanitize notes HTML.
 - Connection settings in `.env` (git-ignored); `.env.example` without the password.
 - Every query is a parameterized SELECT; later add a dedicated read-only DB user instead of root.
 
@@ -22,13 +23,13 @@
 - Pagination on long lists (authors with thousands of titles); 404 page for unknown ids.
 
 ## Steps
-1. Scaffold the project (package.json, tsconfig, Fastify, env loading, DB pool, health route).
-2. Query module per entity, with a few tests run against the local DB.
+1. Scaffold the project (pyproject.toml, venv, FastAPI app, settings from `.env`, DB engine, health route).
+2. Query module per entity, with a few pytest tests run against the local DB.
 3. Templates and layout; the author, title and series pages.
 4. Search page and the result ranking.
 5. Sanitize notes HTML, add a timeout to each query, check speed of the slowest queries with EXPLAIN.
-6. README with how to run it (`npm run dev`).
+6. README with how to run it (`uvicorn isfdb_ui.app:app --reload`).
 
 ## Open questions
-- Is server-rendered HTML fine, or do you want a React/Svelte SPA with a JSON API?
+- Is server-rendered HTML fine, or do you want a React/Svelte SPA backed by a FastAPI JSON API?
 - Should publications, awards and covers come in a later phase, or stay out of scope?
