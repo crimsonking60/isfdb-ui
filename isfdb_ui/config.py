@@ -15,6 +15,7 @@ class Settings:
     db_password: str
     db_name: str
     query_timeout: float
+    import_max_age_days: int
 
 
 @lru_cache
@@ -27,4 +28,5 @@ def get_settings() -> Settings:
         db_password=os.getenv("ISFDB_DB_PASSWORD", ""),
         db_name=os.getenv("ISFDB_DB_NAME", "isfdb"),
         query_timeout=float(os.getenv("ISFDB_QUERY_TIMEOUT", "10")),
+        import_max_age_days=int(os.getenv("ISFDB_IMPORT_MAX_AGE_DAYS", "8")),
     )

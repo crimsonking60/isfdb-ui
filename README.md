@@ -59,3 +59,23 @@ The query and page tests run against the local database and are skipped when it 
 - Dates can be partial (`1969-03-00`); `0000-00-00` means unknown and `8888-00-00` unpublished.
 - Notes contain HTML and wiki-style templates (`{{A|Name}}`, `{{BREAK}}`). They are expanded and then
   sanitized with `nh3` before display.
+
+## Data freshness
+
+Every page footer shows two dates:
+
+- **Data as of**: the newest verification recorded in the data, i.e. roughly when the imported ISFDB
+  backup was made.
+- **Imported**: the last time any table in the database was written (from `information_schema`), i.e.
+  when the import job last ran.
+
+If the last import is older than `ISFDB_IMPORT_MAX_AGE_DAYS` (default 8: the weekly job plus a day of
+grace), a warning banner appears on every page and `/health` reports `"status": "stale"`, so a monitor
+can check that too:
+
+```sh
+curl -s http://lavos.local:8765/health
+# {"status":"ok","imported_at":"2026-12-14T22:35:12+01:00","data_as_of":"2026-12-12T07:53:06",...}
+```
+
+The values are cached for 10 minutes.

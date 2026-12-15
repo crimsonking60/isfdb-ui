@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Statistics · ISFDB browser{% endblock %}
+{% macro n(value) %}{{ "{:,}".format(value) }}{% endmacro %}
+{% block content %}
+<h1>Database statistics</h1>
+{% if db_status and db_status.data_as_of %}<p class="meta">ISFDB data as of {{ db_status.data_as_of.strftime('%-d %B %Y') }}.</p>{% endif %}
+
+<section>
+  <div class="tiles">
+    <div class="tile"><span class="tile-value">{{ n(totals.authors) }}</span><span class="tile-label">Authors</span>
+      <span class="tile-sub">{{ n(totals.pseudonyms) }} pseudonym links</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.titles) }}</span><span class="tile-label">Titles</span>
+      <span class="tile-sub">{{ n(totals.titles - totals.variants) }} originals, {{ n(totals.variants) }} variants and translations</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.series) }}</span><span class="tile-label">Series</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.publications) }}</span><span class="tile-label">Publications</span>
+      <span class="tile-sub">{{ n(totals.pub_series) }} publication series</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.publishers) }}</span><span class="tile-label">Publishers</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.awards) }}</span><span class="tile-label">Award entries</span>
+      <span class="tile-sub">{{ n(totals.award_types) }} awards</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.languages) }}</span><span class="tile-label">Languages</span></div>
+    <div class="tile"><span class="tile-value">{{ n(totals.tags) }}</span><span class="tile-label">Tags</span></div>
+  </div>
+  <p class="meta">Publications, publishers and awards aren't browsable here yet.</p>
+</section>
+
+{% for chart in charts %}
+<section>
+  <h2>{{ chart.title }}</h2>
+  <p class="meta">{{ chart.note }}</p>
+  <table class="barlist">
+    <thead class="visually-hidden"><tr><th>Category</th><th>Share</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for r in chart.rows %}
+      <tr{% if r.other %} class="other"{% endif %} title="{{ r.label }}: {{ n(r.count) }} ({{ '%.1f' % r.share }}%)">
+        <th scope="row">{{ r.label }}</th>
+        <td class="bar-cell"><span class="bar" style="width: {{ '%.2f' % r.pct_of_max }}%"></span></td>
+        <td class="num">{{ n(r.count) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+
+<section>
+  <h2>Original titles by decade</h2>
+  <p class="meta">Titles that aren't variants or translations, by year of first publication. The current decade isn't over yet. Hover a column for the number.</p>
+  <div class="columns-chart" role="img" aria-label="Original titles per decade; the table below has the numbers">
+    {% for r in decades %}
+    <div class="col" tabindex="0">
+      <span class="col-bar" style="height: {{ '%.2f' % [r.pct_of_max, 0.4] | max }}%"><span class="col-tip">{{ r.label }}{% if r.partial %} so far{% endif %}: {{ n(r.count) }}</span></span>
+      <span class="col-label">{{ '<1900' if r.label.startswith('Before') else r.label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <details class="links">
+    <summary>Show as a table</summary>
+    <table class="barlist plain">
+      <tbody>
+        {% for r in decades %}<tr><th scope="row">{{ r.label }}{% if r.partial %} (so far){% endif %}</th><td class="num">{{ n(r.count) }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endblock %}

@@ -4,6 +4,15 @@
 <section class="intro">
   <h1>Browse speculative fiction</h1>
   <p>Look up authors, series and titles in the local ISFDB copy. Search from the box above, or start with one of the most-viewed authors.</p>
+  {% if totals %}
+  <p class="totals-line">
+    <strong>{{ "{:,}".format(totals.authors) }}</strong> authors ·
+    <strong>{{ "{:,}".format(totals.titles) }}</strong> titles ·
+    <strong>{{ "{:,}".format(totals.series) }}</strong> series ·
+    <strong>{{ "{:,}".format(totals.publications) }}</strong> publications ·
+    <a href="/stats">more statistics</a>
+  </p>
+  {% endif %}
 </section>
 <section>
   <h2>Most-viewed authors</h2>

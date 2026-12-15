@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ISFDB browser{% endblock %}</title>
+  <script>
+    // Apply a saved theme before the page paints, so there's no flash of the wrong one.
+    try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/theme.js" defer></script>
 </head>
 <body>
   <header class="site">
@@ -14,9 +19,38 @@
       <button type="submit">Search</button>
     </form>
   </header>
-  <main>
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="site">Read-only view of a local copy of the <a href="https://www.isfdb.org/">Internet Speculative Fiction Database</a>.</footer>
+  {% if db_status and db_status.stale %}
+  <div class="stale-banner" role="alert">
+    <strong>The data may be out of date.</strong>
+    {% if db_status.imported_at %}The last import was on {{ db_status.imported_at.strftime('%-d %B %Y') }}, {{ db_status.import_age_days }} day{{ 's' if db_status.import_age_days != 1 }} ago.{% else %}The time of the last import is unknown.{% endif %}
+    The weekly import job may not be running.
+  </div>
+  {% endif %}
+  {% set path = request.url.path %}
+  <div class="layout">
+    <nav class="sidebar" aria-label="Main">
+      <ul>
+        <li><button type="button" class="theme-switch" id="theme-switch" hidden>
+          <span class="icon" aria-hidden="true"></span><span class="label"></span>
+        </button></li>
+        <li><a href="/"{% if path == '/' %} aria-current="page"{% endif %}>Home</a></li>
+        <li><a href="/authors"{% if path.startswith('/authors') %} aria-current="page"{% endif %}>Authors</a></li>
+        <li><a href="/stats"{% if path == '/stats' %} aria-current="page"{% endif %}>Database statistics</a></li>
+      </ul>
+    </nav>
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <footer class="site">
+    Read-only view of a local copy of the <a href="https://www.isfdb.org/">Internet Speculative Fiction Database</a>.
+    {% if db_status %}
+    <span class="freshness{% if db_status.stale %} is-stale{% endif %}">
+      {% if db_status.data_as_of %}Data as of {{ db_status.data_as_of.strftime('%-d %B %Y') }}.{% endif %}
+      {% if db_status.imported_at %}Imported {{ db_status.imported_at.strftime('%-d %B %Y, %H:%M') }}
+        ({% if db_status.import_age_days == 0 %}today{% elif db_status.import_age_days == 1 %}yesterday{% else %}{{ db_status.import_age_days }} days ago{% endif %}).{% endif %}
+    </span>
+    {% endif %}
+  </footer>
 </body>
 </html>

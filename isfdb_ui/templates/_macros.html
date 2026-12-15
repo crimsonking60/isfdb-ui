@@ -6,7 +6,13 @@
   {% if p and p.pages > 1 %}
   <nav class="pager" aria-label="Pages">
     {% if p.prev %}<a href="{{ p.prev }}" rel="prev">← Previous</a>{% else %}<span class="off">← Previous</span>{% endif %}
-    <span>Page {{ p.page }} of {{ p.pages }}</span>
+    <span class="pages">
+      {% for l in p.links %}
+        {% if l is none %}<span class="gap">…</span>
+        {% elif l.current %}<span class="current" aria-current="page">{{ l.page }}</span>
+        {% else %}<a href="{{ l.url }}">{{ l.page }}</a>{% endif %}
+      {% endfor %}
+    </span>
     {% if p.next %}<a href="{{ p.next }}" rel="next">Next →</a>{% else %}<span class="off">Next →</span>{% endif %}
   </nav>
   {% endif %}
@@ -41,4 +47,15 @@
     </li>
     {% endfor %}
   </ul>
+{% endmacro %}
+
+{% macro letter_bar(letters, current=None) %}
+  <nav class="letters" aria-label="Authors by letter">
+    {% for c in letters %}
+      {% set label = '#' if c.letter == 'other' else c.letter %}
+      {% if c.letter == current %}<span class="current" aria-current="page">{{ label }}</span>
+      {% elif c.count %}<a href="/authors/{{ c.letter }}" title="{{ '{:,}'.format(c.count) }} authors">{{ label }}</a>
+      {% else %}<span class="off">{{ label }}</span>{% endif %}
+    {% endfor %}
+  </nav>
 {% endmacro %}

@@ -31,4 +31,36 @@ def test_author_by_name_redirects(client):
 
 
 def test_health(client):
-    assert client.get("/health").json() == {"status": "ok"}
+    body = client.get("/health").json()
+    assert body["status"] in ("ok", "stale")
+    assert body["imported_at"] and body["data_as_of"]
+
+
+def test_footer_shows_freshness(client):
+    assert "Imported " in client.get("/").text
+
+
+def test_stats_page(client):
+    r = client.get("/stats")
+    assert r.status_code == 200
+    for text in ("Authors", "Titles by type", "Titles by language", "Original titles by decade", "1980s"):
+        assert text in r.text
+
+
+def test_authors_index(client):
+    r = client.get("/authors")
+    assert r.status_code == 200
+    assert 'href="/authors/L"' in r.text
+
+
+def test_authors_letter(client):
+    r = client.get("/authors/L")
+    assert r.status_code == 200 and "Authors: L" in r.text
+    assert client.get("/authors/l").headers["location"] == "/authors/L"
+    assert client.get("/authors/other").status_code == 200
+    assert client.get("/authors/zz").status_code == 404
+    assert client.get("/authors/L?page=99999").status_code == 404
+
+
+def test_sidebar_marks_current_page(client):
+    assert 'href="/authors" aria-current="page"' in client.get("/authors/L").text

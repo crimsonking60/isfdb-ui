@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Authors · ISFDB browser{% endblock %}
+{% block content %}
+<h1>Authors</h1>
+<p class="meta">{{ "{:,}".format(total) }} authors, filed by last name. Pick a letter to list them.</p>
+<ul class="letter-grid">
+  {% for c in letters %}
+  <li>
+    <a href="/authors/{{ c.letter }}" title="{{ '{:,}'.format(c.count) }} authors">
+      <span class="letter">{{ '#' if c.letter == 'other' else c.letter }}</span>
+      <span class="letter-count">{{ "{:,}".format(c.count) }}</span>
+      <span class="letter-bar"><span style="width: {{ '%.2f' % c.pct_of_max }}%"></span></span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+<p class="meta"># holds names that start with a digit, punctuation or an accented letter.</p>
+{% endblock %}

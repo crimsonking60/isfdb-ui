@@ -1,5 +1,6 @@
 """FastAPI application entry point: `uvicorn isfdb_ui.app:app --reload`."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,10 +11,18 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .db import get_engine
+from .queries.stats import warm_cache
+from .queries.status import get_status
 from .web import router as web_router
 from .web import templates
 
-app = FastAPI(title="ISFDB browser", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    warm_cache()
+    yield
+
+
+app = FastAPI(title="ISFDB browser", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 app.include_router(web_router)
 
@@ -22,7 +31,14 @@ app.include_router(web_router)
 def health():
     with get_engine().connect() as conn:
         conn.execute(text("SELECT 1"))
-    return {"status": "ok"}
+    s = get_status()
+    return {
+        "status": "stale" if s["stale"] else "ok",
+        "imported_at": s["imported_at"].isoformat() if s["imported_at"] else None,
+        "data_as_of": s["data_as_of"].isoformat() if s["data_as_of"] else None,
+        "import_age_days": s["import_age_days"],
+        "max_age_days": s["max_age_days"],
+    }
 
 
 @app.exception_handler(StarletteHTTPException)

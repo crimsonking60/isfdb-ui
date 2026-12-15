@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager as render_pager, letter_bar %}
+{% set label = 'Other' if letter == 'other' else letter %}
+{% block title %}Authors: {{ label }} · ISFDB browser{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="/authors">Authors</a> ›</p>
+<h1>Authors: {{ label }} <span class="count">{{ "{:,}".format(total) }}</span></h1>
+{{ letter_bar(letters, letter) }}
+{% if authors %}
+<p class="meta">
+  {{ "{:,}".format((pager.page - 1) * 100 + 1) }}–{{ "{:,}".format((pager.page - 1) * 100 + authors | length) }} of {{ "{:,}".format(total) }}:
+  {{ authors[0].sort_name }} to {{ authors[-1].sort_name }}
+</p>
+<ul class="author-list">
+  {% for a in authors %}
+  <li>
+    <a href="/author/{{ a.id }}">{{ a.name }}</a>
+    {% if a.born or a.died %}<span class="meta">{{ a.born or '?' }}–{{ a.died }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No authors under this letter.</p>
+{% endif %}
+{{ render_pager(pager) }}
+{% endblock %}

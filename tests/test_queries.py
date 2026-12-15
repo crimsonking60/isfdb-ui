@@ -76,3 +76,26 @@ def test_author_series_tree(db):
     # Sub-series appear under their parent, not at the top level.
     assert all(n["parent"] is None or n["parent"] not in {m["id"] for m in tree} for n in tree)
     assert authors.author_series(0) == []
+
+
+def test_stats(db):
+    from isfdb_ui.queries import stats
+
+    s = stats.get_stats()
+    assert s["totals"]["authors"] > 100_000
+    assert s["totals"]["titles"] > s["totals"]["variants"] > 0
+    assert sum(r["count"] for r in s["by_type"]) == s["totals"]["titles"]
+    assert s["by_language"][0]["label"] == "English"
+    assert any(r["label"] == "1980s" for r in s["by_decade"])
+
+
+def test_browse_letters(db):
+    from isfdb_ui.queries import browse
+
+    counts = {c["letter"]: c["count"] for c in browse.letter_counts()}
+    assert sum(counts.values()) > 100_000
+    assert browse.count_authors("L") == counts["L"]
+    assert browse.count_authors("other") == counts["other"]
+    page = browse.authors_by_letter("L", 100, 0)
+    assert len(page) == 100 and all(a["sort_name"][0].upper() == "L" for a in page)
+    assert browse.normalize_letter("q") == "Q" and browse.normalize_letter("ab") is None
