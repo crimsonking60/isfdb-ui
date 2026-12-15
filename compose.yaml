@@ -1,0 +1,24 @@
+# Runs the released image next to the ISFDB database container.
+#   docker compose up -d        (from this directory; reads the password from .env)
+#   docker compose pull && docker compose up -d   to update to the latest release
+# Pin a version instead of latest with ISFDB_UI_TAG=0.1.1 in the shell or .env.
+
+services:
+  isfdb-ui:
+    image: ghcr.io/crimsonking60/isfdb-ui:${ISFDB_UI_TAG:-latest}
+    container_name: isfdb-ui
+    restart: unless-stopped
+    ports:
+      - "${ISFDB_UI_PORT:-8765}:8765"
+    env_file: .env            # ISFDB_DB_USER, ISFDB_DB_PASSWORD, ...
+    environment:              # these override .env, which points at the database from the host
+      ISFDB_DB_HOST: isfdb    # the database container, on its internal port
+      ISFDB_DB_PORT: "3306"
+      TZ: Europe/Oslo
+    networks:
+      - isfdb
+
+networks:
+  isfdb:
+    name: compose_default     # the network the isfdb database container is on
+    external: true
