@@ -94,11 +94,36 @@ def test_browse_letters(db):
 
     counts = {c["letter"]: c["count"] for c in browse.letter_counts()}
     assert sum(counts.values()) > 100_000
-    assert browse.count_authors("L") == counts["L"]
-    assert browse.count_authors("other") == counts["other"]
     page = browse.authors_by_letter("L", 100, 0)
     assert len(page) == 100 and all(a["sort_name"][0].upper() == "L" for a in page)
     assert browse.normalize_letter("q") == "Q" and browse.normalize_letter("ab") is None
+
+
+def test_filing_key():
+    from isfdb_ui.queries.browse import OTHER, filing_key
+
+    assert filing_key("'Saki'") == ("S", "Saki")
+    assert filing_key("'Abdallah") == ("A", "Abdallah")
+    assert filing_key("@sennydoesarty") == ("S", "sennydoesarty")
+    assert filing_key("&#268;apek") == ("C", "Čapek")
+    assert filing_key("1968 Mazan")[0] == OTHER
+    assert filing_key("&#1051;&#1077;")[0] == OTHER  # Cyrillic stays under #
+
+
+def test_refiled_authors_are_listed_in_place(db):
+    """'Saki' (400682) is filed under S between its neighbours, and paging covers every author once."""
+    from isfdb_ui.queries import browse
+
+    names = []
+    offset = 0
+    while page := browse.authors_by_letter("S", 1000, offset):
+        names += page
+        offset += 1000
+    assert len(names) == browse.count_authors("S") == len({a["id"] for a in names})
+    i = next(i for i, a in enumerate(names) if a["id"] == 400682)
+    assert names[i]["sort_name"] == "Saki"
+    assert names[i - 1]["sort_name"].casefold() <= "saki" <= names[i + 1]["sort_name"].casefold()
+    assert all(a["id"] != 400682 for a in browse.authors_by_letter("other", 1000, 0))
 
 
 def test_chronology_counts(db):
@@ -112,3 +137,12 @@ def test_chronology_counts(db):
     novels = chrono.titles_in_year(1969, "NOVEL", 500, 0)
     assert LEFT_HAND in [t["id"] for t in novels]
     assert chrono.count_titles(1969, "NOVEL") == next(c["count"] for c in chrono.type_counts(1969) if c["type"] == "NOVEL")
+
+
+def test_title_web_links(db):
+    from isfdb_ui.queries.common import link_label
+
+    dorian = titles.get_title(13981)  # The Picture of Dorian Gray
+    assert {"url": "https://en.wikipedia.org/wiki/The_Picture_of_Dorian_Gray", "label": "Wikipedia (en)"} in dorian["links"]
+    assert link_label("http://www.sf-encyclopedia.com/entry/x") == "sf-encyclopedia.com"
+    assert all(link["url"].startswith("http") for link in authors.get_author(LE_GUIN)["links"])

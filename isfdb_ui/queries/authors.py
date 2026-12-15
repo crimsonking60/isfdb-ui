@@ -14,6 +14,7 @@ from .common import (
     series_position,
     title_summary,
     variants_for,
+    web_links,
 )
 
 # Titles credited to the author (status 1) that belong in their bibliography:
@@ -60,13 +61,6 @@ def get_author(author_id: int) -> dict[str, Any] | None:
         "SELECT trans_author_name FROM trans_authors WHERE author_id = :id ORDER BY trans_author_name",
         id=author_id,
     )
-    webpages = fetch_all("SELECT url FROM webpages WHERE author_id = :id ORDER BY url", id=author_id)
-
-    links = [w["url"] for w in webpages]
-    for extra in (row["author_wikipedia"], row["author_imdb"]):
-        if extra and extra not in links:
-            links.insert(0, extra)
-
     return {
         "id": row["author_id"],
         "name": unescape(row["author_canonical"]),
@@ -82,7 +76,7 @@ def get_author(author_id: int) -> dict[str, Any] | None:
         ],
         "real_names": [{"id": a["author_id"], "name": unescape(a["author_canonical"])} for a in real_names],
         "other_spellings": [unescape(s["trans_author_name"]) for s in other_spellings],
-        "links": [link for link in links if link.startswith(("http://", "https://"))],
+        "links": web_links("author", author_id, [row["author_wikipedia"], row["author_imdb"]]),
     }
 
 

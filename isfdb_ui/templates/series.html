@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import author_links, pager as render_pager %}
+{% from "_macros.html" import author_links, link_list, pager as render_pager %}
 {% block title %}{{ series.name }} · ISFDB browser{% endblock %}
 {% block content %}
 <article class="record">
@@ -11,6 +11,7 @@
   <p class="kind">Series</p>
   <h1>{{ series.name }}</h1>
   {% if series.other_names %}<p class="meta">Also known as {{ series.other_names | join(', ') }}</p>{% endif %}
+  {% if series.links %}<p class="meta">Links: {{ link_list(series.links) }}</p>{% endif %}
   {% if series.note %}<div class="note">{{ series.note | safe }}</div>{% endif %}
 </article>
 

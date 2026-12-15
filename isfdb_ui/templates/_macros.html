@@ -59,3 +59,7 @@
     {% endfor %}
   </nav>
 {% endmacro %}
+
+{% macro link_list(links) -%}
+  {%- for l in links -%}<a href="{{ l.url }}" rel="noopener noreferrer" title="{{ l.url }}">{{ l.label }}</a>{% if not loop.last %}, {% endif %}{%- endfor -%}
+{%- endmacro %}

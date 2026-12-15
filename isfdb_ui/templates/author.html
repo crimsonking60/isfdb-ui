@@ -26,7 +26,7 @@
   {% if author.note %}<div class="note">{{ author.note | safe }}</div>{% endif %}
   {% if author.links %}
   <details class="links"><summary>Web pages ({{ author.links | length }})</summary>
-    <ul>{% for url in author.links %}<li><a href="{{ url }}" rel="noopener noreferrer">{{ url }}</a></li>{% endfor %}</ul>
+    <ul>{% for l in author.links %}<li><a href="{{ l.url }}" rel="noopener noreferrer">{{ l.label }}</a> <span class="meta">{{ l.url }}</span></li>{% endfor %}</ul>
   </details>
   {% endif %}
 </article>

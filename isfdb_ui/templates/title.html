@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import author_links %}
+{% from "_macros.html" import author_links, link_list %}
 {% block title %}{{ title.title }} · ISFDB browser{% endblock %}
 {% block content %}
 <article class="record">
@@ -16,7 +16,7 @@
     {% if title.reviewed_titles %}<dt>Reviewed</dt><dd>{% for r in title.reviewed_titles %}<a href="/title/{{ r.id }}">{{ r.title }}</a>{% if r.authors %} by {{ author_links(r.authors) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</dd>{% endif %}
     {% if title.variant_of %}<dt>Variant of</dt><dd><a href="/title/{{ title.variant_of.id }}">{{ title.variant_of.title }}</a>{% if title.variant_of.year %} ({{ title.variant_of.year }}){% endif %}{% if title.variant_of.authors %} by {{ author_links(title.variant_of.authors) }}{% endif %}</dd>{% endif %}
     {% if title.flags %}<dt>Notes</dt><dd>{{ title.flags | join(', ') }}</dd>{% endif %}
-    {% if title.wikipedia %}<dt>Wikipedia</dt><dd><a href="{{ title.wikipedia }}" rel="noopener noreferrer">{{ title.wikipedia }}</a></dd>{% endif %}
+    {% if title.links %}<dt>Links</dt><dd>{{ link_list(title.links) }}</dd>{% endif %}
   </dl>
   {% if title.synopsis %}<h2>Synopsis</h2><div class="note">{{ title.synopsis | safe }}</div>{% endif %}
   {% if title.note %}<h2>Note</h2><div class="note">{{ title.note | safe }}</div>{% endif %}

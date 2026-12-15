@@ -4,7 +4,7 @@ from typing import Any
 
 from ..db import fetch_all, fetch_one, fetch_value
 from ..text import to_db_text, unescape
-from .common import TITLE_COLUMNS, authors_for_titles, get_note, series_position, title_summary
+from .common import TITLE_COLUMNS, authors_for_titles, get_note, series_position, title_summary, web_links
 
 # Titles that belong in a series listing: parent titles, plus variants whose
 # parent is not itself in the same series.
@@ -66,6 +66,7 @@ def get_series(series_id: int) -> dict[str, Any] | None:
         ],
         "other_names": [unescape(n["trans_series_name"]) for n in other_names],
         "title_count": title_count,
+        "links": web_links("series", series_id),
     }
 
 

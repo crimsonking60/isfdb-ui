@@ -11,6 +11,7 @@ from .common import (
     series_position,
     title_summary,
     variants_for,
+    web_links,
 )
 
 
@@ -34,7 +35,7 @@ def get_title(title_id: int) -> dict[str, Any] | None:
     title["translator"] = unescape(row["title_translator"]) or None
     title["synopsis"] = get_note(row["title_synopsis"])
     title["note"] = get_note(row["note_id"])
-    title["wikipedia"] = row["title_wikipedia"] or None
+    title["links"] = web_links("title", title_id, [row["title_wikipedia"]])
     title["flags"] = [
         label
         for col, label in (

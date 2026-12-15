@@ -96,14 +96,14 @@ def get_stats() -> dict[str, Any]:
 
 
 def warm_cache() -> None:
-    """Compute the cached counts in the background so the first visitor doesn't wait."""
-    def run():
-        from . import browse, chrono
+    """Compute the cached counts in the background, in parallel, so the first visitor doesn't wait."""
+    from . import browse, chrono
 
-        for warm in (get_stats, browse.letter_counts, chrono.year_counts):
-            try:
-                warm()
-            except Exception:
-                pass
+    def run(fn):
+        try:
+            fn()
+        except Exception:
+            pass
 
-    threading.Thread(target=run, name="stats-warmup", daemon=True).start()
+    for fn in (get_stats, browse.letter_counts, chrono.year_counts):
+        threading.Thread(target=run, args=(fn,), name=f"warm-{fn.__module__}", daemon=True).start()

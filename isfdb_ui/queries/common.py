@@ -123,3 +123,35 @@ def variants_for(parent_ids: Iterable[int]) -> dict[int, list[dict[str, Any]]]:
         v["authors"] = authors.get(r["title_id"], [])
         result[r["title_parent"]].append(v)
     return result
+
+
+_LINK_COLUMNS = {"author": "author_id", "title": "title_id", "series": "series_id"}
+
+
+def link_label(url: str) -> str:
+    """Short readable label for a web link: 'Wikipedia (en)', 'sf-encyclopedia.com', ..."""
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname or url
+    host = host.removeprefix("www.")
+    parts = host.split(".")
+    if len(parts) >= 3 and parts[-2:] == ["wikipedia", "org"]:
+        return f"Wikipedia ({parts[0]})"
+    return host
+
+
+def web_links(kind: str, record_id: int, extra: Iterable[str | None] = ()) -> list[dict[str, str]]:
+    """Web links stored for an author, title or series (the `webpages` table), plus any extra URLs."""
+    column = _LINK_COLUMNS[kind]
+    urls = [u for u in extra if u]
+    urls += [r["url"] for r in fetch_all(f"SELECT url FROM webpages WHERE {column} = :id ORDER BY url", id=record_id)]
+    seen, links = set(), []
+    for url in urls:
+        url = url.strip()
+        if url in seen or not url.startswith(("http://", "https://")):
+            continue
+        seen.add(url)
+        links.append({"url": url, "label": link_label(url)})
+    # Wikipedia first, then alphabetically by label.
+    links.sort(key=lambda link: (not link["label"].startswith("Wikipedia"), link["label"]))
+    return links
