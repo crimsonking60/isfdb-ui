@@ -44,6 +44,45 @@ with `ISFDB_HOST` and `ISFDB_PORT`.
 - `/author/name/{name}` and `/series/name/{name}` redirect to the record with that exact name (used by links in notes)
 - `/health`
 
+## Docker
+
+```sh
+docker build -t isfdb-ui .
+```
+
+The container listens on port 8765 and reads its database settings from the environment
+(the same `ISFDB_*` variables as `.env`). Set `TZ` so the import time shows in your time zone.
+
+If the database runs in a container on the same Docker network (here the `isfdb` container on
+`compose_default`), connect to it by name on its internal port:
+
+```sh
+docker run -d --name isfdb-ui --restart unless-stopped \
+  --network compose_default -p 8765:8765 \
+  --env-file .env -e ISFDB_DB_HOST=isfdb -e ISFDB_DB_PORT=3306 -e TZ=Europe/Oslo \
+  isfdb-ui
+```
+
+Or in a compose file next to the database:
+
+```yaml
+  isfdb-ui:
+    image: isfdb-ui
+    restart: unless-stopped
+    ports: ["8765:8765"]
+    env_file: /path/to/isfdb-ui/.env
+    environment:
+      ISFDB_DB_HOST: isfdb
+      ISFDB_DB_PORT: "3306"
+      TZ: Europe/Oslo
+    depends_on: [isfdb]
+```
+
+A database on the host instead is reachable with
+`--add-host=host.docker.internal:host-gateway -e ISFDB_DB_HOST=host.docker.internal`.
+The image has a health check against `/health`, which fails when the database can't be reached.
+`.env` is not copied into the image.
+
 ## API
 
 A read-only JSON API lives under `/api/v1`, with interactive Swagger docs at
