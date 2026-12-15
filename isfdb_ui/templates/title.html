@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_links %}
+{% block title %}{{ title.title }} · ISFDB browser{% endblock %}
+{% block content %}
+<article class="record">
+  <p class="kind">{{ title.type_label }}{% if title.storylen %} · {{ title.storylen }}{% endif %}</p>
+  <h1>{{ title.title }}</h1>
+  {% if title.authors %}<p class="byline">by {{ author_links(title.authors) }}</p>{% endif %}
+  <dl class="facts">
+    <dt>Date</dt><dd>{{ title.date }}</dd>
+    {% if title.language %}<dt>Language</dt><dd>{{ title.language }}</dd>{% endif %}
+    {% if title.series %}<dt>Series</dt><dd><a href="/series/{{ title.series.id }}">{{ title.series.name }}</a>{% if title.series.position %} #{{ title.series.position }}{% endif %}</dd>{% endif %}
+    {% if title.translator %}<dt>Translator</dt><dd>{{ title.translator }}</dd>{% endif %}
+    {% if title.subjects %}<dt>Review of work by</dt><dd>{{ author_links(title.subjects) }}</dd>{% endif %}
+    {% if title.interviewees %}<dt>Interviewee</dt><dd>{{ author_links(title.interviewees) }}</dd>{% endif %}
+    {% if title.reviewed_titles %}<dt>Reviewed</dt><dd>{% for r in title.reviewed_titles %}<a href="/title/{{ r.id }}">{{ r.title }}</a>{% if r.authors %} by {{ author_links(r.authors) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</dd>{% endif %}
+    {% if title.variant_of %}<dt>Variant of</dt><dd><a href="/title/{{ title.variant_of.id }}">{{ title.variant_of.title }}</a>{% if title.variant_of.year %} ({{ title.variant_of.year }}){% endif %}{% if title.variant_of.authors %} by {{ author_links(title.variant_of.authors) }}{% endif %}</dd>{% endif %}
+    {% if title.flags %}<dt>Notes</dt><dd>{{ title.flags | join(', ') }}</dd>{% endif %}
+    {% if title.wikipedia %}<dt>Wikipedia</dt><dd><a href="{{ title.wikipedia }}" rel="noopener noreferrer">{{ title.wikipedia }}</a></dd>{% endif %}
+  </dl>
+  {% if title.synopsis %}<h2>Synopsis</h2><div class="note">{{ title.synopsis | safe }}</div>{% endif %}
+  {% if title.note %}<h2>Note</h2><div class="note">{{ title.note | safe }}</div>{% endif %}
+</article>
+
+{% if title.variants %}
+<section>
+  <h2>Variants and translations <span class="count">{{ title.variants | length }}</span></h2>
+  <table class="variants-table">
+    <thead><tr><th>Year</th><th>Title</th><th>Language</th><th>As by</th></tr></thead>
+    <tbody>
+      {% for v in title.variants %}
+      <tr>
+        <td>{{ v.year or '—' }}</td>
+        <td><a href="/title/{{ v.id }}">{{ v.title }}</a>{% if v.type != title.type %} <span class="tag">{{ v.type_label }}</span>{% endif %}</td>
+        <td>{{ v.language or '' }}</td>
+        <td>{{ author_links(v.authors) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

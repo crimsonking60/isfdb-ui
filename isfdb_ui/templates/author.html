@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_links, pager as render_pager, variant_list, series_tree %}
+{% block title %}{{ author.name }} · ISFDB browser{% endblock %}
+{% block content %}
+<article class="record">
+  <header class="record-head">
+    {% if author.image %}<img class="portrait" src="{{ author.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+    <div>
+      <p class="kind">Author</p>
+      <h1>{{ author.name }}</h1>
+      <dl class="facts">
+        {% if author.legal_name %}<dt>Legal name</dt><dd>{{ author.legal_name }}</dd>{% endif %}
+        {% if author.birthdate %}<dt>Born</dt><dd>{{ author.birthdate }}{% if author.birthplace %}, {{ author.birthplace }}{% endif %}</dd>{% endif %}
+        {% if author.deathdate %}<dt>Died</dt><dd>{{ author.deathdate }}</dd>{% endif %}
+        {% if author.language %}<dt>Language</dt><dd>{{ author.language }}</dd>{% endif %}
+        {% if author.real_names %}<dt>Alternate name of</dt><dd>{{ author_links(author.real_names) }}</dd>{% endif %}
+        {% if author.alternate_names %}<dt>Also published as</dt><dd>
+          {%- if author.alternate_names | length > 6 -%}
+          <details><summary>{{ author.alternate_names | length }} names</summary>{{ author_links(author.alternate_names) }}</details>
+          {%- else %}{{ author_links(author.alternate_names) }}{% endif -%}
+        </dd>{% endif %}
+        {% if author.other_spellings %}<dt>Other spellings</dt><dd>{{ author.other_spellings | join(', ') }}</dd>{% endif %}
+      </dl>
+    </div>
+  </header>
+  {% if author.note %}<div class="note">{{ author.note | safe }}</div>{% endif %}
+  {% if author.links %}
+  <details class="links"><summary>Web pages ({{ author.links | length }})</summary>
+    <ul>{% for url in author.links %}<li><a href="{{ url }}" rel="noopener noreferrer">{{ url }}</a></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</article>
+
+{% if counts %}
+<nav class="tabs" aria-label="Title types">
+  {% if selected_type %}<a href="/author/{{ author.id }}">Overview</a>{% else %}<span class="current">Overview</span>{% endif %}
+  {% for c in counts %}
+    {% if c.type == selected_type %}<span class="current">{{ c.label }} <span class="count">{{ c.count }}</span></span>
+    {% else %}<a href="/author/{{ author.id }}?type={{ c.type }}">{{ c.label }} <span class="count">{{ c.count }}</span></a>{% endif %}
+  {% endfor %}
+</nav>
+{% else %}
+<p class="empty">No titles are credited to this author.</p>
+{% endif %}
+
+{% if author_series %}
+<section>
+  <h2>Series <span class="count">{{ series_count }}</span></h2>
+  {{ series_tree(author_series) }}
+</section>
+{% endif %}
+
+{% for section in sections %}
+<section class="bibliography">
+  <h2>{{ section.label }} <span class="count">{{ section.count }}</span></h2>
+  <ol class="titles">
+    {% for e in section.entries %}
+    <li>
+      <span class="year">{{ e.year or '—' }}</span>
+      <div>
+        <a class="title" href="/title/{{ e.id }}">{{ e.title }}</a>
+        {% if e.storylen %}<span class="tag">{{ e.storylen }}</span>{% endif %}
+        <span class="meta">
+          {%- if e.authors %} with {{ author_links(e.authors) }}{% endif -%}
+          {%- if e.series %} · <a href="/series/{{ e.series.id }}">{{ e.series.name }}</a>{% if e.series.position %} #{{ e.series.position }}{% endif %}{% endif -%}
+          {%- if e.variant_of %} · variant of <a href="/title/{{ e.variant_of.id }}">{{ e.variant_of.title }}</a>{% if e.variant_of.authors %} by {{ author_links(e.variant_of.authors) }}{% endif %}{% endif -%}
+        </span>
+        {{ variant_list(e.variants) }}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if not selected_type and section.count > overview_limit %}
+  <p class="more"><a href="/author/{{ author.id }}?type={{ section.type }}">All {{ section.count }} {{ section.label | lower }} →</a></p>
+  {% endif %}
+</section>
+{% endfor %}
+{{ render_pager(pager) }}
+{% endblock %}

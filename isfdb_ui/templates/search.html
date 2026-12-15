@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_links %}
+{% block title %}{{ q }} · Search · ISFDB browser{% endblock %}
+{% block content %}
+<h1>{% if q %}Results for “{{ q }}”{% else %}Search{% endif %}</h1>
+{% set kinds = [('all', 'Everything'), ('author', 'Authors'), ('series', 'Series'), ('title', 'Titles')] %}
+<nav class="tabs">
+  {% for k, label in kinds %}
+    {% if k == kind %}<span class="current">{{ label }}</span>{% else %}<a href="/search?q={{ q | urlencode }}&amp;kind={{ k }}">{{ label }}</a>{% endif %}
+  {% endfor %}
+</nav>
+
+{% if q %}
+  {% set nothing = not (results.author or results.series or results.title) %}
+  {% if nothing %}<p class="empty">Nothing matched. Try fewer words or a different spelling.</p>{% endif %}
+
+  {% if results.author %}
+  <section>
+    <h2>Authors <span class="count">{{ results.author | length }}{% if results.author | length >= limit %}+{% endif %}</span></h2>
+    <ul class="results">
+      {% for a in results.author %}
+      <li><a href="/author/{{ a.id }}">{{ a.name }}</a>{% if a.born or a.died %} <span class="meta">{{ a.born or '?' }}–{{ a.died }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if results.series %}
+  <section>
+    <h2>Series <span class="count">{{ results.series | length }}{% if results.series | length >= limit %}+{% endif %}</span></h2>
+    <ul class="results">
+      {% for s in results.series %}<li><a href="/series/{{ s.id }}">{{ s.name }}</a></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if results.title %}
+  <section>
+    <h2>Titles <span class="count">{{ results.title | length }}{% if results.title | length >= limit %}+{% endif %}</span></h2>
+    <ul class="results">
+      {% for t in results.title %}
+      <li>
+        <a href="/title/{{ t.id }}">{{ t.title }}</a>
+        <span class="meta">{{ t.type_label }}{% if t.year %} · {{ t.year }}{% endif %}{% if t.authors %} · {{ author_links(t.authors) }}{% endif %}{% if t.parent_id %} · variant{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if kind == 'all' and (results.author | length >= limit or results.series | length >= limit or results.title | length >= limit) %}
+  <p class="hint">Showing the first {{ limit }} of each kind. Pick a tab or add words to narrow it down.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

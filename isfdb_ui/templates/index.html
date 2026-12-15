@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block autofocus %}autofocus{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Browse speculative fiction</h1>
+  <p>Look up authors, series and titles in the local ISFDB copy. Search from the box above, or start with one of the most-viewed authors.</p>
+</section>
+<section>
+  <h2>Most-viewed authors</h2>
+  <ul class="columns">
+    {% for a in popular %}<li><a href="/author/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

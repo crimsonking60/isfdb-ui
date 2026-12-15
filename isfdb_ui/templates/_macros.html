@@ -1,0 +1,44 @@
+{% macro author_links(list) -%}
+  {%- for a in list -%}<a href="/author/{{ a.id }}">{{ a.name }}</a>{% if not loop.last %}{% if loop.revindex == 2 %} and {% else %}, {% endif %}{% endif %}{%- endfor -%}
+{%- endmacro %}
+
+{% macro pager(p) %}
+  {% if p and p.pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if p.prev %}<a href="{{ p.prev }}" rel="prev">← Previous</a>{% else %}<span class="off">← Previous</span>{% endif %}
+    <span>Page {{ p.page }} of {{ p.pages }}</span>
+    {% if p.next %}<a href="{{ p.next }}" rel="next">Next →</a>{% else %}<span class="off">Next →</span>{% endif %}
+  </nav>
+  {% endif %}
+{% endmacro %}
+
+{% macro variant_list(variants) %}
+  {% if variants %}
+  <details class="variants">
+    <summary>{{ variants | length }} variant{{ 's' if variants | length != 1 }}</summary>
+    <ul>
+      {% for v in variants %}
+      <li>
+        <a href="/title/{{ v.id }}">{{ v.title }}</a>
+        <span class="meta">{{ v.year or 'date unknown' }}{% if v.language %} · {{ v.language }}{% endif %}{% if v.authors %} · as by {{ author_links(v.authors) }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+{% endmacro %}
+
+{% macro series_tree(nodes) %}
+  <ul class="series-tree">
+    {% for n in nodes %}
+    <li>
+      <a href="/series/{{ n.id }}">{{ n.name }}</a>
+      <span class="meta">
+        {%- if n.count %} {{ n.count }}{% if n.total > n.count %} of {{ n.total }}{% endif %} title{{ 's' if (n.total if n.total > n.count else n.count) != 1 }}{% if n.first_year %} · from {{ n.first_year }}{% endif %}
+        {%- else %} parent series{% endif -%}
+      </span>
+      {% if n.children %}{{ series_tree(n.children) }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}

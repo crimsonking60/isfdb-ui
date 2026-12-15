@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import author_links, pager as render_pager %}
+{% block title %}{{ series.name }} · ISFDB browser{% endblock %}
+{% block content %}
+<article class="record">
+  {% if series.breadcrumb %}
+  <nav class="breadcrumb" aria-label="Parent series">
+    {% for b in series.breadcrumb %}<a href="/series/{{ b.id }}">{{ b.name }}</a> › {% endfor %}
+  </nav>
+  {% endif %}
+  <p class="kind">Series</p>
+  <h1>{{ series.name }}</h1>
+  {% if series.other_names %}<p class="meta">Also known as {{ series.other_names | join(', ') }}</p>{% endif %}
+  {% if series.note %}<div class="note">{{ series.note | safe }}</div>{% endif %}
+</article>
+
+{% if series.children %}
+<section>
+  <h2>Sub-series <span class="count">{{ series.children | length }}</span></h2>
+  <ul class="results">
+    {% for c in series.children %}<li>{% if c.position %}<span class="meta">{{ c.position }}.</span> {% endif %}<a href="/series/{{ c.id }}">{{ c.name }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="bibliography">
+  <h2>Titles <span class="count">{{ series.title_count }}</span></h2>
+  {% if entries %}
+  {% set numbered = entries | selectattr('position') | list | length > 0 %}
+  <ol class="titles">
+    {% for e in entries %}
+    <li>
+      <span class="year">{% if numbered %}{{ e.position or '' }}{% else %}{{ e.year or '—' }}{% endif %}</span>
+      <div>
+        <a class="title" href="/title/{{ e.id }}">{{ e.title }}</a>
+        <span class="meta">{{ e.type_label }}{% if numbered and e.year %} · {{ e.year }}{% endif %}{% if e.authors %} · {{ author_links(e.authors) }}{% endif %}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">No titles are directly in this series.</p>
+  {% endif %}
+</section>
+{{ render_pager(pager) }}
+{% endblock %}
