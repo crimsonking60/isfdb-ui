@@ -44,6 +44,39 @@ with `ISFDB_HOST` and `ISFDB_PORT`.
 - `/author/name/{name}` and `/series/name/{name}` redirect to the record with that exact name (used by links in notes)
 - `/health`
 
+## API
+
+A read-only JSON API lives under `/api/v1`, with interactive Swagger docs at
+[`/api/docs`](http://lavos.local:8765/api/docs) and the OpenAPI spec at `/api/openapi.json`.
+No authentication; it is for personal use on the local network.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/v1/authors/{id}` | Author details, alternate names, links, title counts per type, series tree |
+| `GET /api/v1/authors/{id}/titles?type=&limit=&offset=` | The author's bibliography, oldest first, paged |
+| `GET /api/v1/series/{id}` | Series details, parent series, sub-series |
+| `GET /api/v1/series/{id}/titles?limit=&offset=` | Titles in series order, paged |
+| `GET /api/v1/titles/{id}` | Title details, variants, notes, links |
+| `GET /api/v1/search?q=&type=author\|series\|title&exact=&limit=` | Matches, ranked like the search page |
+| `GET /api/v1/status` | Import time and whether the data is stale |
+
+```sh
+curl -s 'http://lavos.local:8765/api/v1/search?q=Saki&type=author&exact=true'
+# {"query":"Saki","authors":[{"id":1204,"name":"Saki","born":1870,"died":1916}]}
+
+curl -s 'http://lavos.local:8765/api/v1/authors/30/titles?type=NOVEL&limit=2'
+# {"total":...,"limit":2,"offset":0,"items":[{"id":...,"title":...,"date":"1956","year":1956,...}]}
+```
+
+- Dates are `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, as precise as ISFDB knows them. When a date is
+  missing, `date_status` says why: `unknown`, `unpublished` or `forthcoming`.
+- Notes and synopses are sanitized HTML; their links are absolute URLs to this site.
+- Each record has a `page_url` pointing to its HTML page.
+- Lists return `{"total", "limit", "offset", "items"}`; `limit` is at most 100.
+- Errors are JSON: `404` for an unknown id, `422` for a bad parameter.
+- To let browser JavaScript on other sites call the API, list their origins in
+  `ISFDB_CORS_ORIGINS` in `.env` (comma separated). Empty means CORS is off.
+
 ## Tests
 
 ```sh

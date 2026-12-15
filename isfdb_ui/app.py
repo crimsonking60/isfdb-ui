@@ -10,6 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .api.routes import router as api_router
+from .config import get_settings
 from .db import get_engine
 from .queries.stats import warm_cache
 from .queries.status import get_status
@@ -22,12 +24,38 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="ISFDB browser", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+API_DESCRIPTION = """
+Read-only lookups in a local copy of the [Internet Speculative Fiction Database](https://www.isfdb.org/).
+
+* Text is Unicode; notes and synopses are sanitized HTML with absolute links.
+* Dates are as precise as ISFDB knows them: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
+  `date_status` says why a date is missing (`unknown`, `unpublished` or `forthcoming`).
+* Lists are paged with `limit` (at most 100) and `offset`, and report the `total`.
+* Unknown ids give `404`, bad parameters `422`, both with a JSON `detail`.
+"""
+
+app = FastAPI(
+    title="ISFDB browser API",
+    version="1",
+    description=API_DESCRIPTION,
+    docs_url="/api/docs",
+    redoc_url=None,
+    openapi_url="/api/openapi.json",
+    lifespan=lifespan,
+)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
-app.include_router(web_router)
+app.include_router(web_router, include_in_schema=False)
+app.include_router(api_router)
+
+if get_settings().cors_origins:
+    from fastapi.middleware.cors import CORSMiddleware
+
+    app.add_middleware(
+        CORSMiddleware, allow_origins=list(get_settings().cors_origins), allow_methods=["GET"], allow_headers=["*"]
+    )
 
 
-@app.get("/health")
+@app.get("/health", include_in_schema=False)
 def health():
     with get_engine().connect() as conn:
         conn.execute(text("SELECT 1"))

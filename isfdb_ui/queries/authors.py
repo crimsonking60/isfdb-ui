@@ -68,6 +68,8 @@ def get_author(author_id: int) -> dict[str, Any] | None:
         "birthplace": unescape(row["author_birthplace"]),
         "birthdate": format_date(row["birthdate"]) if row["birthdate"] else None,
         "deathdate": format_date(row["deathdate"]) if row["deathdate"] else None,
+        "birthdate_raw": row["birthdate"],
+        "deathdate_raw": row["deathdate"],
         "language": languages_by_id().get(row["author_language"] or 0),
         "image": row["author_image"] or None,
         "note": render_note(row["author_note"]) or get_note(row["note_id"]),
@@ -107,15 +109,22 @@ def type_counts(author_id: int) -> list[dict[str, Any]]:
     ]
 
 
-def bibliography(author_id: int, ttype: str, limit: int, offset: int = 0) -> list[dict[str, Any]]:
-    """One page of an author's titles of a single type, oldest first, with variants attached."""
+def bibliography(
+    author_id: int, ttype: str | None, limit: int, offset: int = 0, exclude_author: bool = True
+) -> list[dict[str, Any]]:
+    """One page of an author's titles, oldest first, with variants attached.
+
+    `ttype` limits it to one title type (None: all types). With `exclude_author`,
+    each entry's `authors` lists only the co-authors.
+    """
+    type_filter = "AND t.title_ttype = :ttype" if ttype else ""
     rows = fetch_all(
         f"""
         SELECT {TITLE_COLUMNS}, s.series_title
         FROM canonical_author ca
         JOIN titles t ON t.title_id = ca.title_id
         LEFT JOIN series s ON s.series_id = t.series_id
-        WHERE {_BIBLIOGRAPHY_WHERE} AND t.title_ttype = :ttype
+        WHERE {_BIBLIOGRAPHY_WHERE} {type_filter}
         ORDER BY t.title_copyright IN ('0000-00-00', '8888-00-00'), t.title_copyright, t.title_title
         LIMIT :limit OFFSET :offset
         """,
@@ -140,7 +149,9 @@ def bibliography(author_id: int, ttype: str, limit: int, offset: int = 0) -> lis
     entries = []
     for r in rows:
         e = title_summary(r)
-        e["authors"] = [a for a in co_authors.get(r["title_id"], []) if a["id"] != author_id]
+        e["authors"] = [
+            a for a in co_authors.get(r["title_id"], []) if not (exclude_author and a["id"] == author_id)
+        ]
         e["series"] = (
             {"id": r["series_id"], "name": unescape(r["series_title"]),
              "position": series_position(r["title_seriesnum"], r["title_seriesnum_2"])}

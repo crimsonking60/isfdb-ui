@@ -37,7 +37,7 @@
 2. Query module per entity, with a few pytest tests run against the local DB.
 3. Templates and layout; the author, title and series pages.
 4. Search page and the result ranking.
-5. REST API endpoints and response models, with pytest tests using FastAPI's TestClient.
+5. REST API endpoints and response models, with pytest tests using FastAPI's TestClient. (Done; also `/api/v1/status`, `exact` search, `page_url`.)
 6. Sanitize notes HTML, add a timeout to each query, check speed of the slowest queries with EXPLAIN.
 7. README with how to run it and API examples (`uvicorn isfdb_ui.app:app --reload`).
 

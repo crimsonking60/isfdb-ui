@@ -84,6 +84,7 @@ def title_summary(row: dict[str, Any]) -> dict[str, Any]:
         "type": row.get("title_ttype"),
         "type_label": type_label(row.get("title_ttype")),
         "date": format_date(row.get("title_copyright")),
+        "date_raw": row.get("title_copyright"),
         "year": year_of(row.get("title_copyright")),
         "language": languages_by_id().get(row.get("title_language") or 0),
         "parent_id": row.get("title_parent") or None,

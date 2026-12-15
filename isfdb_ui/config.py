@@ -16,6 +16,7 @@ class Settings:
     db_name: str
     query_timeout: float
     import_max_age_days: int
+    cors_origins: tuple[str, ...] = ()
 
 
 @lru_cache
@@ -29,4 +30,5 @@ def get_settings() -> Settings:
         db_name=os.getenv("ISFDB_DB_NAME", "isfdb"),
         query_timeout=float(os.getenv("ISFDB_QUERY_TIMEOUT", "10")),
         import_max_age_days=int(os.getenv("ISFDB_IMPORT_MAX_AGE_DAYS", "8")),
+        cors_origins=tuple(o.strip() for o in os.getenv("ISFDB_CORS_ORIGINS", "").split(",") if o.strip()),
     )
