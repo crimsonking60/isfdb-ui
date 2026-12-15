@@ -63,7 +63,10 @@ docker run -d --name isfdb-ui --restart unless-stopped \
   isfdb-ui
 ```
 
-Or in a compose file next to the database:
+Or with `compose.yaml` in this repo, which runs the released image from ghcr.io (see Releases):
+`docker compose up -d`. Set `ISFDB_UI_TAG` to pin a version and `ISFDB_UI_PORT` to change the port.
+
+Or add a service to the compose file next to the database:
 
 ```yaml
   isfdb-ui:
