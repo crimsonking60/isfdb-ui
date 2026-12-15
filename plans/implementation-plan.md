@@ -22,14 +22,25 @@
 - `/title/:id`: type, date, length, language, series and position, authors, notes/synopsis, and variants/translations.
 - Pagination on long lists (authors with thousands of titles); 404 page for unknown ids.
 
+## REST API (read-only, for lookups from other apps)
+- GET-only JSON endpoints under `/api/v1`, served by the same FastAPI app.
+- `/api/v1/authors/{id}`, `/api/v1/series/{id}`, `/api/v1/titles/{id}`: the same data as the pages, with ids for related records.
+- `/api/v1/authors/{id}/titles` and `/api/v1/series/{id}/titles`: paginated with `limit`/`offset`.
+- `/api/v1/search?q=&type=author|series|title`: compact matches (id, name, year).
+- Pydantic response models; FastAPI's OpenAPI docs at `/api/docs`.
+- The HTML pages and the API share one query layer, so they can't drift apart.
+- Errors as JSON (`404` for unknown ids, `422` for bad parameters); `limit` capped at 100.
+- CORS off by default, with allowed origins set in `.env`; no authentication or rate limiting (personal use only).
+
 ## Steps
 1. Scaffold the project (pyproject.toml, venv, FastAPI app, settings from `.env`, DB engine, health route).
 2. Query module per entity, with a few pytest tests run against the local DB.
 3. Templates and layout; the author, title and series pages.
 4. Search page and the result ranking.
-5. Sanitize notes HTML, add a timeout to each query, check speed of the slowest queries with EXPLAIN.
-6. README with how to run it (`uvicorn isfdb_ui.app:app --reload`).
+5. REST API endpoints and response models, with pytest tests using FastAPI's TestClient.
+6. Sanitize notes HTML, add a timeout to each query, check speed of the slowest queries with EXPLAIN.
+7. README with how to run it and API examples (`uvicorn isfdb_ui.app:app --reload`).
 
-## Open questions
-- Is server-rendered HTML fine, or do you want a React/Svelte SPA backed by a FastAPI JSON API?
-- Should publications, awards and covers come in a later phase, or stay out of scope?
+## Later phases (out of scope for now)
+- Publications, awards and cover images, in both the pages and the API.
+
